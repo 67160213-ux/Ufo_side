@@ -1,0 +1,179 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Prompt', 'Quicksand', 'Nunito', sans-serif;
+    background-image:
+      radial-gradient(at 12% 8%, rgba(237, 233, 254, 0.9) 0px, transparent 50%),
+      radial-gradient(at 88% 12%, rgba(255, 228, 230, 0.65) 0px, transparent 48%),
+      radial-gradient(at 82% 85%, rgba(209, 250, 229, 0.65) 0px, transparent 50%),
+      radial-gradient(at 15% 88%, rgba(237, 233, 254, 0.75) 0px, transparent 50%);
+    background-attachment: fixed;
+  }
+}
+
+@keyframes ufoFlyAcross {
+  0% {
+    transform: translateX(-80px) translateY(4px) rotate(-5deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  35% {
+    transform: translateX(28vw) translateY(-8px) rotate(4deg);
+  }
+  65% {
+    transform: translateX(58vw) translateY(6px) rotate(-3deg);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(92vw) translateY(-4px) rotate(5deg);
+    opacity: 0;
+  }
+}
+
+@keyframes twinkleStar {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes catPurrBounce {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  25% {
+    transform: translateY(-9px) scale(1.05, 0.96);
+  }
+  50% {
+    transform: translateY(0) scale(0.97, 1.03);
+  }
+  75% {
+    transform: translateY(-5px) scale(1.03, 0.98);
+  }
+}
+
+@keyframes tailWagSlow {
+  0%, 100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes tailWagFast {
+  0%, 100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+
+@keyframes antennaPulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 3px rgba(110, 231, 183, 0.7));
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 9px rgba(244, 114, 182, 0.95));
+    transform: scale(1.18);
+  }
+}
+
+@keyframes softPulseRed {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.42);
+  }
+  60% {
+    box-shadow: 0 0 0 6px rgba(255, 107, 107, 0);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-ufo-fly {
+  animation: ufoFlyAcross 16s ease-in-out infinite;
+}
+
+.animate-twinkle {
+  animation: twinkleStar 2.8s ease-in-out infinite;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 4s ease-in-out infinite;
+}
+
+.animate-cat-purr {
+  animation: catPurrBounce 0.65s ease-in-out infinite;
+}
+
+.animate-tail-slow {
+  transform-origin: 78px 94px;
+  animation: tailWagSlow 2.6s ease-in-out infinite;
+}
+
+.animate-tail-fast {
+  transform-origin: 78px 94px;
+  animation: tailWagFast 0.42s ease-in-out infinite;
+}
+
+.animate-antenna {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: antennaPulse 2s ease-in-out infinite;
+}
+
+.animate-high-pulse {
+  animation: softPulseRed 2.4s infinite;
+}
+
+.animate-pop-in {
+  animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #EDE9FE;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb {
+  background: #C4B5FD;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #A78BFA;
+}
