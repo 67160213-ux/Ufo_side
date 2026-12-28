@@ -38,3 +38,24 @@ Project_Datasci.ipynb: ขั้นตอนการวิเคราะห์
 ufo_model.pkl: ตัวโมเดลที่เทรนเสร็จแล้ว (พร้อมนำไปใช้งาน)
 
 app.py: โค้ดสำหรับรันหน้าเว็บ Streamlit
+
+## 🌐 พยากรณ์ชุดใหม่สำหรับ GitHub Pages
+
+หน้าใน `gh-pages/` ใช้ผลปี 2026 ที่สร้างจาก `ufo_sightings_1900_2024.csv` ไม่ใช้ไฟล์โมเดลเดิมของ Streamlit อ่าน [รายงานการทำความสะอาดข้อมูลและเปรียบเทียบโมเดล](training/evaluation_report.md) เพื่อดูผลทดสอบ ข้อมูลครอบคลุมวันที่ 1–28 ของแต่ละเดือน จึงไม่มีผลรายวันสำหรับวันที่ 29–31
+
+ฝึกและสร้าง `gh-pages/forecast.js` ใหม่จากโฟลเดอร์โปรเจกต์:
+
+```powershell
+py -3.13 -m pip install -r training/requirements.txt
+py -3.13 -m unittest discover -s training -v
+py -3.13 training/train.py
+```
+
+### เผยแพร่เว็บ
+
+1. ไปที่ **Settings → Pages → Build and deployment → Source** แล้วเลือก **GitHub Actions**
+2. Commit และ push ไปยัง `main` เพื่อเริ่มเผยแพร่ (หรือเรียก workflow ด้วย `workflow_dispatch`)
+3. ตรวจสถานะที่แท็บ **Actions** และเปิดเว็บไซต์ที่ [https://67160213-ux.github.io/Ufo_side/](https://67160213-ux.github.io/Ufo_side/)
+4. ทดสอบไฟล์ static ในเครื่องได้ด้วย `py -3.13 -m http.server 8000 --directory gh-pages` แล้วเปิด `http://localhost:8000`
+
+Workflow นี้เผยแพร่เนื้อหาใน `gh-pages/` โดยตรง ไม่ได้ build หรือรัน server และไม่ deploy จาก pull request; แอป Streamlit และ React ที่อยู่นอกโฟลเดอร์นี้จึงไม่ได้เผยแพร่โดย workflow นี้
