@@ -158,6 +158,11 @@ def largest_remainder(raw, total):
     return floors
 
 
+def export_month_total(raw_total):
+    value = float(raw_total)
+    return int(round(value)), round(value, 2)
+
+
 def risk_levels(counts):
     values = np.asarray(counts, dtype=float)
     avg = values.mean() if len(values) else 0
@@ -306,7 +311,9 @@ def main():
     future_dates = grid([2026]).date
     month_model = fit_count(selected_monthly, count_train)
     raw_month = predict_count(selected_monthly, month_model, future_dates)
-    month_totals = np.array([int(round(raw_month[future_dates.dt.month == m].sum())) for m in range(1, 13)])
+    raw_month_totals = np.array([raw_month[future_dates.dt.month == m].sum() for m in range(1, 13)])
+    exported_months = [export_month_total(value) for value in raw_month_totals]
+    month_totals = np.array([item[0] for item in exported_months], dtype=int)
     daily_model = fit_count(selected["daily"], count_train)
     raw_day = predict_count(selected["daily"], daily_model, future_dates)
     daily_counts = np.concatenate([largest_remainder(raw_day[future_dates.dt.month.to_numpy() == m], month_totals[m - 1]) for m in range(1, 13)])
@@ -322,15 +329,17 @@ def main():
         top = np.argsort(-weighted_shape, kind="stable")[:3]
         risk = risk_levels(daily_counts[idx])
         days = [{"day": int(future_dates.iloc[i].day), "count": int(daily_counts[i]), "risk": risk[j], "shape": SHAPE_IDS[SHAPES[int(np.argmax(probs[i]))]]} for j, i in enumerate(idx)]
-        months.append({"month": month, "count": total, "low": max(0, total - error_range), "high": total + error_range, "score": score,
+        months.append({"month": month, "count": total, "expectedCount": exported_months[month - 1][1], "low": max(0, total - error_range), "high": total + error_range, "score": score,
                        "shapes": [{"shape": SHAPE_IDS[SHAPES[j]], "percent": round(float(weighted_shape[j] * 100), 1)} for j in top], "days": days})
     # Backcast Dec 2025 from training data through 2023, matching Y−2 horizons.
     dec_data = provider.as_of(2023)
     dec_train = aggregate(dec_data, range(1900, 2024))
     prev_dates = grid([2025]).loc[lambda frame: frame.date.dt.month == 12, "date"]
-    previous_dec = int(round(predict_count(selected_monthly, fit_count(selected_monthly, dec_train), prev_dates).sum()))
+    previous_dec_raw = float(predict_count(selected_monthly, fit_count(selected_monthly, dec_train), prev_dates).sum())
+    previous_dec = int(round(previous_dec_raw))
+    previous_dec_expected = round(previous_dec_raw, 2)
     factors = permutation_factors(provider, selected["shape"], validation_years)
-    payload = {"year": 2026, "previousDecember": previous_dec, "months": months, "factors": factors}
+    payload = {"year": 2026, "previousDecember": previous_dec, "previousDecemberExpected": previous_dec_expected, "months": months, "factors": factors}
     FORECAST_PATH.write_text(render_js(payload), encoding="utf-8")
 
     metric_map = {"monthly": (monthly_val, monthly_test, ["mae", "rmse"]), "daily": (daily_val, daily_test, ["mae", "rmse", "reconciled_mae", "reconciled_rmse"]), "shape": (shape_val, shape_test, ["accuracy", "macro_f1", "log_loss"])}
@@ -341,7 +350,10 @@ def main():
         for name in sorted(vmean):
             lines.append("| " + name + " | " + " | ".join(f"{vmean[name][m]:.4f}" for m in metrics) + " | " + " | ".join(f"{tmean[name][m]:.4f}" for m in metrics) + " |")
         lines.append("")
-    lines.extend([f"## Selected and generated", f"- Validation selection: `{json.dumps(selected, sort_keys=True)}`. Chosen model need not lead test scores.", f"- `previousDecember` is 2025 December backcast trained through 2023: {previous_dec}.", f"- Monthly bounds use ±{error_range}, ceiling of the 90th percentile of 48 individual absolute validation-month errors from rounded selected-monthly predictions. Approximate empirical range, no coverage guarantee.", "- Monthly score is integer historical same-month annual-count percentile. Daily risk compares reconciled day count with that month's reconciled mean; values equal to the mean are MEDIUM, and values on either side keep their respective level.", "- Shape factors are seeded single-column permutations on each validation fold, model fitted only through Y−2; positive mean log-loss deltas only. Factors are association, not causal.", "- Shape labels are near chance: five classes and calendar-only predictors carry little signal; outputs are weak pattern estimates, not reliable event forecasts. This file's provenance and sighting verification are not established. Its 1–28 day coverage does not establish synthetic origin or measured reporting bias; interpretation remains limited."])
+    raw_min, raw_max = float(raw_month_totals.min()), float(raw_month_totals.max())
+    first_month, last_month = int(np.argmin(raw_month_totals)) + 1, int(np.argmax(raw_month_totals)) + 1
+    yearly_mae = "; ".join(f"{name}: " + ", ".join(f"{row['year']}={row['mae']:.4f}" for row in sorted(monthly_val, key=lambda item: item['year']) if row["model"] == name) for name in sorted({row["model"] for row in monthly_val}))
+    lines.extend([f"## Selected and generated", f"- Validation selection: `{json.dumps(selected, sort_keys=True)}`. Monthly selector is `select(monthly_val, 'mae')`: lowest arithmetic mean of yearly validation monthly MAE, with model name as tie-breaker; RMSE is reported, not selected on. Validation monthly MAE folds: {yearly_mae}. Poisson wins forest by only about 1e-15 MAE (both display as 6.1458), effectively a numerical tie; test MAE is {means(monthly_test, ['mae'])['poisson_calendar']['mae']:.4f} for Poisson versus {means(monthly_test, ['mae'])['forest_calendar']['mae']:.4f} for forest. Fold means have no uncertainty interval here, so that tiny validation difference does not establish meaningful superiority.", f"- Chart precision: selected Poisson raw monthly fitted sums span {raw_min:.5f} (month {first_month}) to {raw_max:.5f} (month {last_month}), a {raw_max - raw_min:.5f} decrease from high to low; all round to 67. `expectedCount` displays each raw sum to two decimals, while `count` remains nearest integer from that same unrounded sum. Small variation is thin beside monthly MAE around 6.15 sightings and the ±{error_range} empirical range; it is not evidence of strong seasonality.", f"- `previousDecemberExpected` is 2025 December backcast from the same raw sum to two decimals ({previous_dec_expected:.2f}); `previousDecember` stays the nearest integer from that unrounded sum ({previous_dec}). Expected count is the model's fractional mean estimate, not an observed or guaranteed count; integer count is display/reconciliation total.", f"- Monthly bounds use ±{error_range}, ceiling of the 90th percentile of 48 individual absolute validation-month errors from rounded selected-monthly predictions. Approximate empirical range, no coverage guarantee.", "- Monthly score is integer historical same-month annual-count percentile. Daily risk compares reconciled day count with that month's reconciled mean; values equal to the mean are MEDIUM, and values on either side keep their respective level.", "- Shape factors are seeded single-column permutations on each validation fold, model fitted only through Y−2; positive mean log-loss deltas only. Factors are association, not causal.", "- Shape labels are near chance: five classes and calendar-only predictors carry little signal; outputs are weak pattern estimates, not reliable event forecasts. This file's provenance and sighting verification are not established. Its 1–28 day coverage does not establish synthetic origin or measured reporting bias; interpretation remains limited."])
     REPORT_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {FORECAST_PATH.relative_to(ROOT)} and {REPORT_PATH.relative_to(ROOT)}")
     print("selected", json.dumps(selected, sort_keys=True))
